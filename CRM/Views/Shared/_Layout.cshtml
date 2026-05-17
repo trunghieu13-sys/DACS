@@ -1,0 +1,280 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CRM.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        /* --- Sidebar & Layout --- */
+        #wrapper {
+            overflow-x: hidden;
+        }
+
+        #sidebar-wrapper {
+            min-height: 100vh;
+            margin-left: -15rem;
+            transition: margin .25s ease-out;
+            background: #343a40;
+        }
+
+            #sidebar-wrapper .sidebar-heading {
+                padding: 0.875rem 1.25rem;
+                font-size: 1.2rem;
+                color: white;
+                border-bottom: 1px solid #4b545c;
+            }
+
+            #sidebar-wrapper .list-group {
+                width: 15rem;
+            }
+
+        #wrapper.toggled #sidebar-wrapper {
+            margin-left: 0;
+        }
+
+        .list-group-item {
+            background: transparent;
+            color: #c2c7d0;
+            border: none;
+            padding: 12px 20px;
+        }
+
+            .list-group-item:hover {
+                background: #495057;
+                color: white;
+            }
+
+        /* --- AI CHATBOX (Đã tối ưu thanh cuộn) --- */
+        #ai-chat-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            font-weight: bold;
+            z-index: 10000;
+        }
+
+        #ai-chat-window {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            display: none; /* Sẽ được điều khiển bằng JS để giữ display: flex */
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            z-index: 10000;
+            border: 1px solid #eee;
+            overflow: hidden;
+        }
+
+        #chat-header {
+            background: #007bff;
+            color: white;
+            padding: 12px 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto !important;
+            min-height: 0; /* Bắt buộc để flex-item có thể cuộn */
+            padding: 15px;
+            background: #fdfdfd;
+            display: flex;
+            flex-direction: column;
+        }
+
+            /* Thiết kế thanh cuộn chuyên nghiệp */
+            #chat-messages::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            #chat-messages::-webkit-scrollbar-track {
+                background: #f1f1f1;
+            }
+
+            #chat-messages::-webkit-scrollbar-thumb {
+                background: #ccc;
+                border-radius: 10px;
+            }
+
+                #chat-messages::-webkit-scrollbar-thumb:hover {
+                    background: #999;
+                }
+
+        .ai-msg-bubble {
+            align-self: flex-start;
+            background: #f0f7ff;
+            color: #333;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            max-width: 85%;
+            border: 1px solid #e1efff;
+            font-size: 13.5px;
+            word-wrap: break-word;
+        }
+
+        .user-msg-bubble {
+            align-self: flex-end;
+            background: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            max-width: 85%;
+            font-size: 13.5px;
+            word-wrap: break-word;
+        }
+
+        #chat-input-area {
+            padding: 12px;
+            border-top: 1px solid #eee;
+            background: white;
+            flex-shrink: 0;
+        }
+
+        #chat-input {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 8px 15px;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="wrapper" class="d-flex w-100">
+        <div id="sidebar-wrapper">
+            <div class="sidebar-heading text-center">CRM SYSTEM</div>
+            <div class="list-group list-group-flush">
+                <a asp-controller="Home" asp-action="Index" class="list-group-item"><i class="bi bi-house-door me-2"></i> Trang chủ</a>
+                @if (SignInManager.IsSignedIn(User))
+                {
+                    <a asp-controller="Customer" asp-action="Index" class="list-group-item"><i class="bi bi-people me-2"></i> Khách hàng</a>
+                    <a asp-controller="Opportunity" asp-action="Index" class="list-group-item"><i class="bi bi-lightbulb me-2 text-warning"></i> Cơ hội</a>
+                    <a asp-controller="Activity" asp-action="Index" class="list-group-item"><i class="bi bi-calendar-check me-2 text-warning"></i> Hoạt động</a>
+                    <a asp-controller="Marketing" asp-action="Index" class="list-group-item"><i class="bi bi-megaphone me-2 text-info"></i> Quản lý Marketing</a>
+                    <a asp-controller="Customer" asp-action="Birthdays" class="list-group-item">
+                        <i class="bi bi-gift me-2 text-danger"></i> Sinh nhật khách hàng
+                    </a>
+                    <a asp-controller="Dashboard" asp-action="Index" class="list-group-item">
+                        <i class="bi bi-speedometer2 me-2 text-warning"></i> Báo cáo Dashboard
+                    </a>
+                }
+                <a asp-controller="Home" asp-action="Privacy" class="list-group-item"><i class="bi bi-shield-lock me-2"></i> Bảo mật</a>
+            </div>
+        </div>
+
+        <div id="page-content-wrapper" class="flex-grow-1">
+            <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom shadow-sm">
+                <div class="container-fluid">
+                    <button id="menu-toggle" class="btn btn-outline-dark border-0"><i class="bi bi-list"></i></button>
+                    <span class="ms-3 fw-bold">Hệ thống CRM</span>
+                    <partial name="_LoginPartial" />
+                </div>
+            </nav>
+            <div class="container-fluid p-4">@RenderBody()</div>
+        </div>
+    </div>
+
+
+    <div id="ai-chat-window">
+        <div id="chat-header">
+            <span><i class="bi bi-robot me-2"></i>Trợ lý AI</span>
+            <i class="bi bi-x-lg" style="cursor:pointer" onclick="$('#ai-chat-window').fadeOut(200)"></i>
+        </div>
+        <div id="chat-messages"></div>
+        <div id="chat-input-area">
+            <input type="text" id="chat-input" autocomplete="off" placeholder="Hỏi tôi về trang này...">
+        </div>
+    </div>
+    <button id="ai-chat-btn">AI</button>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        $("#menu-toggle").click(function(e) {
+            e.preventDefault();
+            $("#wrapper").toggleClass("toggled");
+        });
+
+        // --- AI CHAT LOGIC ---
+
+        function appendMessage(text, isAI = false) {
+            const msgClass = isAI ? "ai-msg-bubble" : "user-msg-bubble";
+            const label = isAI ? "<b>AI:</b><br>" : "";
+            $('#chat-messages').append(`<div class="${msgClass}">${label}${text}</div>`);
+
+            // Cuộn xuống mượt mà
+            const chatDiv = document.getElementById('chat-messages');
+            chatDiv.scrollTo({ top: chatDiv.scrollHeight, behavior: 'smooth' });
+        }
+
+        function saveChatHistory(text, isAI) {
+            let history = JSON.parse(sessionStorage.getItem('ai_chat_history') || "[]");
+            history.push({ text, isAI });
+            sessionStorage.setItem('ai_chat_history', JSON.stringify(history));
+        }
+
+        $(document).ready(function () {
+            let history = JSON.parse(sessionStorage.getItem('ai_chat_history') || "[]");
+            history.forEach(item => appendMessage(item.text, item.isAI));
+        });
+
+        // Sửa lại cách mở chat để đảm bảo display: flex
+        $('#ai-chat-btn').click(function() {
+            const win = $('#ai-chat-window');
+            if (win.css('display') === 'none') {
+                win.css('display', 'flex').hide().fadeIn(200);
+                const chatDiv = document.getElementById('chat-messages');
+                chatDiv.scrollTop = chatDiv.scrollHeight;
+            } else {
+                win.fadeOut(200);
+            }
+        });
+
+        $('#chat-input').keypress(function (e) {
+            if (e.which == 13 && $(this).val().trim() != "") {
+                const userMsg = $(this).val();
+                $(this).val("");
+
+                appendMessage(userMsg, false);
+                saveChatHistory(userMsg, false);
+
+                const context = `Trang: ${document.title}. Dữ liệu: ${$('.container-fluid.p-4').text().replace(/\s+/g, ' ').substring(0, 1000).trim()}`;
+
+                $.post('/ChatAI/AskAI', { question: userMsg, pageContext: context }, function (res) {
+                    appendMessage(res.answer, true);
+                    saveChatHistory(res.answer, true);
+                });
+            }
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+

@@ -1,0 +1,221 @@
+﻿@model CRM.Models.Customer
+
+@{
+    ViewData["Title"] = "Chi tiết khách hàng";
+}
+
+<div class="container-fluid p-4">
+    <div class="row">
+        <!-- Cột trái: Thông tin chung -->
+        <div class="col-md-5 border-end">
+            <h6 class="text-uppercase fw-bold mb-4"><i class="bi bi-tag-fill me-2"></i>Thông tin chung</h6>
+            <div class="ms-3">
+                <p class="mb-2"><strong>Mã kh:</strong> #@Model.Id.ToString("D4")</p>
+                <p class="mb-2"><strong>Tên kh:</strong> @Model.Name</p>
+                <p class="mb-2"><strong>Email:</strong> <span class="text-primary">@Model.Email</span></p>
+                <p class="mb-2"><strong>Di động:</strong> @Model.Phone</p>
+                <p class="mb-2"><strong>Công ty:</strong> @Model.Company</p>
+
+                <!-- SỬA TẠI ĐÂY: Hiển thị nhân viên hỗ trợ thực tế từ Database -->
+                <p class="mb-2">
+                    <strong>Quản lý:</strong>
+                    <span class="text-dark fw-bold">
+                        @(Model.Staff != null ? Model.Staff.Email : "Chưa phân công")
+                    </span>
+                </p>
+
+                <p class="mb-2">
+                    <strong>Trạng thái:</strong>
+                    <span class="badge bg-success-subtle text-success border">Đang giao dịch</span>
+                </p>
+            </div>
+
+            <h6 class="text-uppercase fw-bold mt-5 mb-4"><i class="bi bi-tag-fill me-2"></i>Khác</h6>
+            <div class="ms-3 text-muted small">
+                @* Hiển thị ngày tạo nếu bạn muốn *@
+                Ngày tạo: @Model.CreatedDate.ToString("dd/MM/yyyy")
+            </div>
+        </div>
+
+        <!-- Cột phải: Bảng tương tác -->
+        <div class="col-md-7 ps-4">
+            <h6 class="text-uppercase fw-bold mb-4"><i class="bi bi-chat-left-dots-fill me-2"></i>Tương tác</h6>
+
+            <!-- Khung nhập nội dung -->
+            <div class="card border shadow-sm mb-4">
+                <div class="card-body p-0">
+                    <textarea id="interactionContent" class="form-control border-0 shadow-none p-3" rows="3" placeholder="Nhập nội dung trao đổi..."></textarea>
+                    <div class="d-flex align-items-center justify-content-between p-2 border-top bg-light">
+                        <div class="ms-2">
+                            <i class="bi bi-geo-alt text-primary me-2 cursor-pointer"></i>
+                            <i class="bi bi-paperclip text-primary me-2 cursor-pointer"></i>
+                            <i class="bi bi-emoji-smile text-warning cursor-pointer"></i>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <button id="btnSendInteraction" class="btn btn-primary btn-sm px-3 me-3">
+                                <i class="bi bi-send-fill me-1"></i> Gửi
+                            </button>
+                            <div class="form-check small text-muted mb-0">
+                                <input class="form-check-input" type="checkbox" id="notifyCheck">
+                                <label class="form-check-label" for="notifyCheck">Thêm người nhận thông báo</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danh sách lịch sử tương tác -->
+            <div id="interactionList" class="interaction-history mt-4" style="max-height: 500px; overflow-y: auto;">
+                @if (Model.Interactions != null && Model.Interactions.Any())
+                {
+                    @foreach (var inter in Model.Interactions.OrderByDescending(x => x.CreatedDate))
+                    {
+                        <div class="d-flex mb-3">
+                            <div class="flex-shrink-0">
+                                @{
+                                    var isRowAdmin = inter.RoleDisplay == "Quản trị viên";
+                                    var avatarBg = isRowAdmin ? "bg-danger" : "bg-primary";
+                                }
+                                <div class="@avatarBg text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 45px; height: 45px; font-weight: bold;">
+                                    @inter.StaffName.Substring(0, 1).ToUpper()
+                                </div>
+                            </div>
+                            <div class="ms-3 p-3 bg-white border rounded shadow-sm w-100">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <div>
+                                        <span class="fw-bold d-block text-dark" style="font-size: 0.9rem;">@inter.StaffName</span>
+                                        @if (isRowAdmin)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 0.65rem;">ADMIN</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.65rem;">NHÂN VIÊN</span>
+                                        }
+                                    </div>
+                                    <span class="text-muted" style="font-size: 0.7rem;">@inter.CreatedDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                                <div class="text-secondary mt-2" style="font-size: 0.9rem;">@inter.Content</div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div id="noInteractionMsg" class="text-center text-muted py-4">
+                        <i class="bi bi-chat-dots d-block fs-2 mb-2"></i>
+                        <small>Chưa có lịch sử trao đổi nào.</small>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $("#btnSendInteraction").click(function (e) {
+                e.preventDefault();
+                var content = $("#interactionContent").val();
+                var customerId = "@Model.Id";
+
+                if (!content || content.trim() === "") {
+                    alert("Vui lòng nhập nội dung!");
+                    return;
+                }
+
+                $.ajax({
+                    url: '/Customer/SaveInteraction',
+                    type: 'POST',
+                    data: {
+                        customerId: customerId,
+                        content: content
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            var now = new Date().toLocaleString();
+                            var isAdmin = (response.role === "Quản trị viên");
+                            var badgeClass = isAdmin ? "bg-danger" : "bg-primary";
+                            var badgeText = isAdmin ? "ADMIN" : "NHÂN VIÊN";
+
+                            var newHtml = `
+                                <div class="d-flex mb-3 animate__animated animate__fadeInUp">
+                                    <div class="flex-shrink-0">
+                                        <div class="${isAdmin ? 'bg-danger' : 'bg-primary'} text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 45px; height: 45px; font-weight: bold;">
+                                            ${response.userName.charAt(0).toUpperCase()}
+                                        </div>
+                                    </div>
+                                    <div class="ms-3 p-3 bg-white border rounded shadow-sm w-100">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <div>
+                                                <span class="fw-bold d-block text-dark" style="font-size: 0.9rem;">${response.userName}</span>
+                                                <span class="badge ${badgeClass}-subtle ${isAdmin ? 'text-danger' : 'text-primary'} border" style="font-size: 0.65rem;">
+                                                    ${badgeText}
+                                                </span>
+                                            </div>
+                                            <span class="text-muted" style="font-size: 0.7rem;">${now}</span>
+                                        </div>
+                                        <div class="text-secondary mt-2" style="font-size: 0.9rem;">${content}</div>
+                                    </div>
+                                </div>`;
+
+                            $("#interactionList").prepend(newHtml);
+                            $("#interactionContent").val("");
+                            $("#noInteractionMsg").hide();
+                        } else {
+                            alert("Lỗi từ server: " + response.message);
+                        }
+                    },
+                    error: function (xhr) {
+                        alert("Lỗi kết nối! Hãy kiểm tra lại Controller.");
+                    }
+                });
+            });
+
+            $("#interactionContent").keypress(function (e) {
+                if (e.which == 13 && !e.shiftKey) {
+                    $("#btnSendInteraction").click();
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    .cursor-pointer {
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+        .cursor-pointer:hover {
+            transform: scale(1.2);
+        }
+
+    .form-control:focus {
+        box-shadow: none;
+        border-color: #dee2e6;
+    }
+
+    .interaction-history::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .interaction-history::-webkit-scrollbar-thumb {
+        background: #cbd5e0;
+        border-radius: 10px;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>

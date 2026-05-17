@@ -1,0 +1,350 @@
+﻿@model IEnumerable<CRM.Models.OpportunityActivity>
+@{
+    ViewData["Title"] = "Quản lý Hoạt động";
+    // Ép kiểu danh sách cột từ ViewBag để sử dụng vòng lặp foreach
+    var categories = ViewBag.Categories as List<CRM.Models.ActivityCategory> ?? new List<CRM.Models.ActivityCategory>();
+}
+
+<div class="container-fluid p-4">
+    <!-- Tiêu đề trang -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark m-0">Các hoạt động</h3>
+            <p class="text-muted small mb-0">Quản lý danh sách công việc theo tiến độ thời gian</p>
+        </div>
+        <div class="d-flex gap-2">
+            <!-- Nút cấu hình mới -->
+            @if (User.IsInRole("Admin"))
+            {
+            <button class="btn btn-outline-primary shadow-sm px-3 rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#pipelineSettingsModal">
+                <i class="bi bi-gear-fill me-2"></i>Cấu hình phễu
+            </button>
+            }
+            <span class="badge bg-primary rounded-pill px-4 py-2 shadow-sm d-flex align-items-center">
+                <i class="bi bi-list-check me-2"></i> Tổng số: @Model.Count() việc
+            </span>
+        </div>
+    </div>
+
+    <!-- Khu vực Kanban Board -->
+    <div class="kanban-board d-flex gap-4 pb-4" style="overflow-x: auto; align-items: flex-start;">
+        @foreach (var cat in categories)
+        {
+            <div class="kanban-column">
+                <!-- Header Cột -->
+                <div class="column-header d-flex justify-content-between align-items-center mb-3"
+                     style="border-bottom: 3px solid @cat.Color; padding-bottom: 10px;">
+                    <div class="d-flex align-items-center">
+                        <div class="color-dot me-2" style="background-color: @cat.Color;"></div>
+                        <span class="fw-bold text-uppercase small text-dark tracking-wider">@cat.Name</span>
+                    </div>
+                    <span class="count-badge">@Model.Count(x => x.CategoryId == cat.Id)</span>
+                </div>
+
+                <!-- Danh sách thẻ hoạt động -->
+                <div class="activity-list d-flex flex-column gap-3 p-2 rounded-3"
+                     style="background-color: rgba(0,0,0,0.02); min-height: 70vh;"
+                     data-cat-id="@cat.Id">
+
+                    @foreach (var act in Model.Where(x => x.CategoryId == cat.Id))
+                    {
+                        @* THÊM ONCLICK VÀ CURSOR POINTER TẠI ĐÂY *@
+                        <div class="card border-0 shadow-sm rounded-4 activity-card"
+                             data-id="@act.Id"
+                             onclick="viewActivityDetail(@act.Id)"
+                             style="cursor: pointer;">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <h6 class="fw-bold text-primary mb-0" style="font-size: 0.9rem;">
+                                        <i class="bi bi-lightning-fill text-warning"></i> @act.Opportunity?.Title
+                                    </h6>
+                                </div>
+
+                                <div class="text-dark fw-medium small mb-1">
+                                    <i class="bi bi-person-circle me-1 text-muted"></i> @(act.Opportunity?.Customer?.Name ?? "Khách hàng")
+                                </div>
+                                <div class="text-success fw-bold mb-3" style="font-size: 0.85rem;">
+                                    @act.Opportunity?.Value.ToString("N0") đ
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                    <div class="deadline-label @(cat.Name == "Quá hạn" ? "danger" : "")">
+                                        <i class="bi bi-calendar3 me-1"></i> @act.Deadline?.ToString("dd/MM HH:mm")
+                                    </div>
+                                    <img src="https://ui-avatars.com/api/?name=@(act.Opportunity?.Customer?.Name ?? "U")&background=random"
+                                         class="rounded-circle shadow-sm" width="24" height="24" />
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Xem Chi Tiết Hoạt Động -->
+<div class="modal fade" id="activityDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white border-0 py-3 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="bi bi-info-circle me-2"></i>Chi tiết công việc</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-dark">
+                <div class="mb-3">
+                    <label class="text-muted small fw-bold text-uppercase">Nội dung công việc</label>
+                    <p id="detailContent" class="fs-5 fw-bold mb-0 text-dark"></p>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="text-muted small fw-bold text-uppercase">Hạn hoàn thành</label>
+                        <p id="detailDeadline" class="fw-medium text-dark"></p>
+                    </div>
+                    <div class="col-6">
+                        <label class="text-muted small fw-bold text-uppercase">Trạng thái hiện tại</label>
+                        <div><span id="detailCategory" class="badge rounded-pill px-3 py-2"></span></div>
+                    </div>
+                </div>
+                <div class="mb-3 p-3 bg-light rounded-3 border">
+                    <label class="text-muted small fw-bold text-uppercase">Cơ hội liên quan</label>
+                    <p id="detailOppTitle" class="text-primary fw-bold mb-0"></p>
+                    <p id="detailCustomer" class="small text-muted mb-0"></p>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-outline-danger px-4 rounded-pill" id="btnDeleteActivity">Xóa hoạt động này</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cấu hình Phễu Hoạt động -->
+<div class="modal fade" id="pipelineSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-light border-0 py-3">
+                <h5 class="modal-title fw-bold text-dark"><i class="bi bi-sliders me-2"></i>Cấu hình các cột hoạt động</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="pipeline-settings-container">
+                    @foreach (var cat in categories)
+                    {
+                        <div class="row g-2 mb-3 align-items-center pipeline-item" data-id="@cat.Id">
+                            <div class="col-md-5">
+                                <input type="text" class="form-control cat-name shadow-none" value="@cat.Name" placeholder="Tên cột">
+                            </div>
+                            <div class="col-md-3">
+                                <input type="color" class="form-control form-control-color w-100 cat-color border-0" value="@cat.Color" title="Chọn màu sắc">
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" class="form-control cat-sort shadow-none text-center" value="@cat.SortOrder" placeholder="STT">
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <button class="btn btn-outline-danger border-0" onclick="removeRow(this)">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <button class="btn btn-sm btn-link text-decoration-none mt-2 p-0 shadow-none" onclick="addNewRow()">
+                    <i class="bi bi-plus-circle-fill me-1"></i>Thêm cột mới
+                </button>
+            </div>
+            <div class="modal-footer border-0 p-4 pt-0">
+                <button type="button" class="btn btn-light px-4 rounded-pill shadow-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary px-5 rounded-pill shadow-sm fw-bold" onclick="savePipelineSettings()">
+                    <i class="bi bi-save2 me-2"></i>Lưu cấu hình
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Tổng thể Kanban */
+    .kanban-column {
+        min-width: 320px;
+        width: 320px;
+    }
+
+    .color-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .count-badge {
+        background: #e2e8f0;
+        color: #475569;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 2px 10px;
+        border-radius: 12px;
+    }
+
+    .activity-card {
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        background: #ffffff;
+    }
+
+        .activity-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+            border-left: 4px solid #3b82f6 !important;
+        }
+
+    .deadline-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #64748b;
+        background: #f1f5f9;
+        padding: 2px 8px;
+        border-radius: 6px;
+    }
+
+        .deadline-label.danger {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+    .kanban-board::-webkit-scrollbar {
+        height: 10px;
+    }
+
+    .kanban-board::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .tracking-wider {
+        letter-spacing: 0.05em;
+    }
+
+    .sortable-ghost {
+        opacity: 0.3;
+        transform: scale(0.9);
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Kích hoạt tính năng kéo thả
+            document.querySelectorAll('.activity-list').forEach(column => {
+                new Sortable(column, {
+                    group: 'activity-kanban',
+                    animation: 200,
+                    ghostClass: 'sortable-ghost',
+                    onEnd: function (evt) {
+                        if (evt.from !== evt.to) {
+                            var activityId = evt.item.getAttribute('data-id');
+                            var newCatId = evt.to.getAttribute('data-cat-id');
+                            $.post('/Activity/UpdateActivityStatus', {
+                                id: activityId,
+                                categoryId: newCatId
+                            }, function(res) {
+                                if(!res.success) {
+                                    alert("Lỗi: " + res.message);
+                                    location.reload();
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+        });
+
+        // HÀM XEM CHI TIẾT HOẠT ĐỘNG
+        function viewActivityDetail(id) {
+            // Ngăn chặn mở modal khi đang kéo thẻ
+            if ($('.sortable-drag').length > 0) return;
+
+            $.get('/Activity/GetActivityDetail/' + id, function (res) {
+                if (res.success) {
+                    $('#detailContent').text(res.data.content);
+                    $('#detailDeadline').text(res.data.deadlineFormatted);
+                    $('#detailCategory').text(res.data.categoryName)
+                        .css('background-color', res.data.categoryColor)
+                        .css('color', '#fff');
+                    $('#detailOppTitle').text(res.data.opportunityTitle);
+                    $('#detailCustomer').text("Khách hàng: " + res.data.customerName);
+
+                    // Xử lý nút xóa
+                    $('#btnDeleteActivity').off('click').on('click', function () {
+                        if (confirm("Bạn có chắc muốn xóa hoạt động này?")) {
+                            $.post('/Activity/DeleteActivity/' + id, function (delRes) {
+                                if (delRes.success) location.reload();
+                            });
+                        }
+                    });
+
+                    $('#activityDetailModal').modal('show');
+                } else {
+                    alert("Không thể lấy thông tin chi tiết.");
+                }
+            });
+        }
+
+        function addNewRow() {
+            const html = `
+                <div class="row g-2 mb-3 align-items-center pipeline-item" data-id="0">
+                    <div class="col-md-5">
+                        <input type="text" class="form-control cat-name shadow-none" placeholder="Tên cột mới">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="color" class="form-control form-control-color w-100 cat-color border-0" value="#6c757d">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" class="form-control cat-sort shadow-none text-center" value="0">
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <button class="btn btn-outline-danger border-0" onclick="removeRow(this)">
+                            <i class="bi bi-trash3-fill"></i>
+                        </button>
+                    </div>
+                </div>`;
+            $('#pipeline-settings-container').append(html);
+        }
+
+        function removeRow(btn) {
+            if(confirm("Bạn có chắc muốn xóa cột này? Các hoạt động trong cột này có thể bị ảnh hưởng.")) {
+                $(btn).closest('.pipeline-item').remove();
+            }
+        }
+
+        function savePipelineSettings() {
+            const categories = [];
+            $('.pipeline-item').each(function() {
+                categories.push({
+                    Id: parseInt($(this).attr('data-id')) || 0,
+                    Name: $(this).find('.cat-name').val(),
+                    Color: $(this).find('.cat-color').val(),
+                    SortOrder: parseInt($(this).find('.cat-sort').val()) || 0
+                });
+            });
+
+            $.ajax({
+                url: '/Activity/UpdateActivityPipeline',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(categories),
+                success: function(res) {
+                    if(res.success) {
+                        location.reload();
+                    } else {
+                        alert("Lỗi: " + res.message);
+                    }
+                },
+                error: function() {
+                    alert("Đã xảy ra lỗi khi gửi yêu cầu.");
+                }
+            });
+        }
+    </script>
+}

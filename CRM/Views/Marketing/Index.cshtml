@@ -1,0 +1,192 @@
+﻿@model IEnumerable<CRM.Models.Customer>
+
+@{
+    ViewData["Title"] = "Quản lý Marketing";
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary"><i class="bi bi-megaphone me-2"></i>Chiến dịch Marketing</h5>
+        <div class="d-flex gap-2">
+            <!-- Nút bấm đã được thiết lập đúng chuẩn -->
+            <button id="btnOpenEmailModal" type="button" class="btn btn-primary btn-sm">
+                <i class="bi bi-envelope me-1"></i> Gửi Email hàng loạt
+            </button>
+            <button type="button" class="btn btn-success btn-sm">
+                <i class="bi bi-chat-dots me-1"></i> SMS Automation
+            </button>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <!-- Thanh Tìm Kiếm -->
+        <form asp-action="Index" method="get" class="row g-3 mb-4">
+            <div class="col-md-6 d-flex gap-2">
+                <input type="text" name="searchTerm" class="form-control" placeholder="Tìm tên hoặc email..." value="@ViewData["CurrentFilter"]" />
+                <button type="submit" class="btn btn-dark">Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+
+        <!-- Bảng danh sách -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th><input type="checkbox" class="form-check-input" id="checkAll"></th>
+                        <th>Tên khách hàng</th>
+                        <th>Email</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <!-- Đã thêm class chk-item để code JS dễ dàng tìm thấy -->
+                            <td><input type="checkbox" class="form-check-input chk-item"></td>
+                            <td class="fw-bold">@item.Name</td>
+                            <td>@item.Email</td>
+                            <td>
+                                @{
+                                    // Tính toán mốc thời gian 1 năm trước so với hiện tại
+                                    var mộtNămTrước = DateTime.Now.AddYears(-1);
+                                }
+
+                                @if (item.CreatedDate < mộtNămTrước)
+                                {
+                                    <!-- Nếu ngày tạo trước mốc 1 năm => Khách hàng cũ -->
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-clock-history me-1"></i> Khách hàng cũ
+                                    </span>
+                                }
+                                else
+                                {
+                                    <!-- Nếu ngày tạo trong vòng 1 năm trở lại đây => Khách hàng mới -->
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-person-plus me-1"></i> Khách hàng mới
+                                    </span>
+                                }
+                            </td>
+                            <td><button class="btn btn-sm btn-outline-primary">Chọn</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ĐÂY LÀ PHẦN MODAL GIAO DIỆN SOẠN EMAIL (Tuyệt đối không được thiếu) -->
+<div class="modal fade" id="emailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Soạn nội dung Email Marketing</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Tiêu đề Email</label>
+                    <input type="text" id="mailSubject" class="form-control" placeholder="Chào mừng bạn đến với chiến dịch mới...">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Lời nhắn (Nội dung)</label>
+                    <textarea id="mailBody" class="form-control" rows="5" placeholder="Nhập nội dung gửi tới khách hàng..."></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Link Ảnh đính kèm (URL)</label>
+                    <input type="text" id="mailImageUrl" class="form-control" placeholder="https://example.com/image.jpg">
+                    <div id="imagePreview" class="mt-2 text-center" style="display:none;">
+                        <img src="" id="imgShow" style="max-height: 200px; border-radius: 8px;">
+                    </div>
+                </div>
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i> Email sẽ được gửi tới <span id="selectedCount" class="fw-bold">0</span> khách hàng đã chọn.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" id="btnSendReal" class="btn btn-primary">Xác nhận Gửi ngay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PHẦN XỬ LÝ SỰ KIỆN JS -->
+@section Scripts {
+    <script>
+        // $(document).ready: Đảm bảo trang tải xong 100% mới gán sự kiện cho nút bấm
+        $(document).ready(function () {
+
+            // 1. Chức năng Check All
+            $("#checkAll").click(function () {
+                $('.chk-item').prop('checked', this.checked);
+            });
+
+            // 2. Hiển thị ảnh Preview
+            $('#mailImageUrl').on('input', function() {
+                let url = $(this).val();
+                if(url) {
+                    $('#imgShow').attr('src', url);
+                    $('#imagePreview').show();
+                } else {
+                    $('#imagePreview').hide();
+                }
+            });
+
+            // 3. Khi bấm Nút "Gửi Email hàng loạt"
+            $('#btnOpenEmailModal').click(function(e) {
+                e.preventDefault();
+
+                let selectedEmails = [];
+                // Quét qua các ô checkbox đang được tích chọn
+                $('.chk-item:checked').each(function() {
+                    let email = $(this).closest('tr').find('td:nth-child(3)').text().trim();
+                    selectedEmails.push(email);
+                });
+
+                if (selectedEmails.length === 0) {
+                    alert("Vui lòng tích chọn ít nhất một khách hàng ở cột bên trái!");
+                    return;
+                }
+
+                // Cập nhật số lượng và mở bảng
+                $('#selectedCount').text(selectedEmails.length);
+                $('#emailModal').modal('show');
+            });
+
+            // 4. Khi bấm "Xác nhận Gửi ngay"
+            $('#btnSendReal').click(function() {
+                let emails = [];
+                $('.chk-item:checked').each(function() {
+                    emails.push($(this).closest('tr').find('td:nth-child(3)').text().trim());
+                });
+
+                let data = {
+                    ToEmails: emails,
+                    Subject: $('#mailSubject').val(),
+                    Body: $('#mailBody').val(),
+                    ImageUrl: $('#mailImageUrl').val()
+                };
+
+                if(!data.Subject || !data.Body) {
+                    alert("Vui lòng nhập đầy đủ Tiêu đề và Nội dung!");
+                    return;
+                }
+
+                $(this).prop('disabled', true).text('Đang gửi (Vui lòng chờ)...');
+
+                $.post('/Marketing/SendBulkEmail', data, function(res) {
+                    alert(res.message);
+                    $('#emailModal').modal('hide');
+                    $('#btnSendReal').prop('disabled', false).text('Xác nhận Gửi ngay');
+                }).fail(function() {
+                    alert("Có lỗi xảy ra khi kết nối với máy chủ!");
+                    $('#btnSendReal').prop('disabled', false).text('Xác nhận Gửi ngay');
+                });
+            });
+        });
+    </script>
+}

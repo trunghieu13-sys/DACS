@@ -1,0 +1,153 @@
+﻿@model IEnumerable<CRM.Models.Customer>
+
+<div class="w-100">
+
+    <!-- Header đồng bộ -->
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item small"><a href="#" class="text-decoration-none text-muted">Hệ thống</a></li>
+                    <li class="breadcrumb-item small active">Khách hàng</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold m-0" style="color: #212529;">Quản lý Khách hàng</h3>
+        </div>
+        <a asp-action="Create" class="btn btn-primary shadow-sm px-3">
+            <i class="bi bi-plus-lg me-1"></i> Thêm mới
+        </a>
+    </div>
+
+    <!-- Thanh Tìm kiếm và Thống kê -->
+    <div class="row align-items-center mb-3 g-3">
+        <div class="col-md-8">
+            <form asp-action="Index" method="get" class="d-flex gap-2">
+                <div class="input-group shadow-sm" style="max-width: 450px;">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" name="searchString" value="@ViewData["CurrentFilter"]"
+                           class="form-control border-start-0 ps-0"
+                           placeholder="Tìm tên, email, số điện thoại hoặc công ty..." />
+                    <button type="submit" class="btn btn-dark px-3">Tìm</button>
+                </div>
+                @if (!string.IsNullOrEmpty(ViewData["CurrentFilter"]?.ToString()))
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary shadow-sm">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </a>
+                }
+            </form>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <span class="badge rounded-pill px-3 py-2" style="background-color: #212529; color: #fff;">
+                Tổng số: @Model.Count() khách hàng
+            </span>
+        </div>
+    </div>
+
+    <!-- Bảng dữ liệu thiết kế lại -->
+    <div class="card custom-table-card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Mã số</th>
+                        <th>Họ và Tên</th>
+                        <th>NGUỒN</th>
+                        <th>Liên hệ</th>
+                        
+                        <th>Công ty</th>
+                        <th class="text-center">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white">
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                Không tìm thấy khách hàng nào phù hợp.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>#@item.Id.ToString("D4")</td>
+                                <td>
+                                    <div class="fw-bold">@item.Name</div>
+                                    <small class="text-muted">Ngày tạo: @item.CreatedDate.ToString("dd/MM/yyyy")</small>
+                                </td>
+                                <td>
+                                    @if (item.Source == "Facebook")
+                                    {
+                                        <span class="badge bg-primary"><i class="bi bi-facebook me-1"></i> Facebook</span>
+                                    }
+                                    else if (item.Source == "ADS")
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-google me-1"></i> Google Ads</span>
+                                    }
+                                    else if (item.Source == "TikTok")
+                                    {
+                                        <span class="badge bg-dark"><i class="bi bi-tiktok me-1"></i> TikTok</span>
+                                    }
+                                    else if (item.Source == "YouTube")
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-youtube me-1"></i> YouTube</span>
+                                    }
+                                    else if (!string.IsNullOrEmpty(item.Source))
+                                    {
+                                        <span class="badge bg-secondary">@item.Source</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Chưa rõ</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="small"><i class="bi bi-envelope me-1"></i> @item.Email</div>
+                                    <div class="small"><i class="bi bi-telephone me-1"></i> @item.Phone</div>
+                                </td>
+                                <td>
+                                    <span class="badge border text-dark bg-light"><i class="bi bi-building me-1"></i> @item.Company</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning">Sửa</a>
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Chi tiết</a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Xóa</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .custom-table-card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .table thead th {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        padding-top: 15px;
+        padding-bottom: 15px;
+    }
+
+    .input-group:focus-within {
+        ring: 2px solid #212529;
+    }
+</style>

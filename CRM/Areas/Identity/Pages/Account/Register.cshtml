@@ -1,0 +1,48 @@
+﻿@page
+@model RegisterModel
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg border-0" style="border-radius: 15px;">
+                <div class="card-header bg-primary text-white text-center py-4" style="border-radius: 15px 15px 0 0;">
+                    <h4 class="mb-0 text-uppercase" style="letter-spacing: 2px;">Tạo Tài Khoản</h4>
+                    <small>Tham gia quản lý CRM chuyên nghiệp</small>
+                </div>
+                <div class="card-body p-5">
+                    <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Email" class="form-control shadow-none" autocomplete="username" placeholder="name@example.com" />
+                            <label asp-for="Input.Email">Email</label>
+                            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input asp-for="Input.Password" class="form-control shadow-none" autocomplete="new-password" placeholder="password" />
+                                    <label asp-for="Input.Password">Mật khẩu</label>
+                                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input asp-for="Input.ConfirmPassword" class="form-control shadow-none" autocomplete="new-password" placeholder="password" />
+                                    <label asp-for="Input.ConfirmPassword">Nhập lại mật khẩu</label>
+                                    <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary py-3 mb-3 shadow-sm">Đăng Ký Tài Khoản</button>
+
+                        <div class="text-center">
+                            <p class="mb-0 small">Đã có tài khoản? <a asp-page="./Login" class="text-decoration-none fw-bold text-primary">Đăng nhập</a></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,44 @@
+﻿@model IEnumerable<CRM.Models.Customer>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 text-danger"><i class="bi bi-cake2-fill me-2"></i>Sinh nhật trong tháng @DateTime.Now.Month</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tên khách hàng</th>
+                        <th>Ngày sinh</th>
+                        <th>Liên hệ</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var isToday = item.DateOfBirth.Value.Day == DateTime.Today.Day;
+                        <tr class="@(isToday ? "table-warning" : "")">
+                            <td>
+                                <div class="fw-bold">@item.Name</div>
+                                @if (isToday)
+                                {
+                                    <span class="badge bg-danger">Hôm nay! 🎂</span>
+                                }
+                            </td>
+                            <td>@item.DateOfBirth.Value.ToString("dd/MM")</td>
+                            <td>@item.Email</td>
+                            <td>
+                                <!-- Nút này dẫn sang mục Marketing để gửi mail chúc mừng -->
+                                <a asp-controller="Marketing" asp-action="Index" asp-route-searchTerm="@item.Email" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-envelope-heart"></i> Chúc mừng
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

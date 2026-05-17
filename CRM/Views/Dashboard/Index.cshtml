@@ -1,0 +1,121 @@
+﻿@{
+    ViewData["Title"] = "Bảng điều khiển";
+}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Chỗ Tổng khách hàng -->
+<div class="col-md-3">
+    <div class="card border-0 shadow-sm bg-primary text-white p-3">
+        <h6>Tổng khách hàng</h6>
+        <h3 class="mb-0">@ViewBag.TotalCustomers</h3> <!-- Dùng biến mới -->
+    </div>
+</div>
+
+<!-- Chỗ Tổng doanh thu -->
+<div class="col-md-3">
+    <div class="card border-0 shadow-sm bg-success text-white p-3">
+        <h6>Tổng doanh thu dự kiến</h6>
+        <h3 class="mb-0">@string.Format("{0:N0}", ViewBag.TotalRevenue) đ</h3> <!-- Dùng biến mới -->
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 p-3">
+            <h5 class="card-title"><i class="bi bi-graph-up-arrow me-2"></i>Tăng trưởng khách hàng</h5>
+            <canvas id="customerChart"></canvas>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 p-3">
+            <h5 class="card-title"><i class="bi bi-currency-dollar me-2"></i>Doanh thu theo tháng</h5>
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <h5 class="card-title text-primary"><i class="bi bi-pie-chart-fill me-2"></i>Tỉ lệ Nguồn khách</h5>
+                <div style="max-height: 300px;">
+                    <canvas id="sourceChart"></canvas>
+                </div>
+            </div>
+        </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Dữ liệu từ Controller gửi qua ViewBag
+        const customerLabels = @Html.Raw(Json.Serialize(ViewBag.CustomerLabels));
+        const customerCounts = @Html.Raw(Json.Serialize(ViewBag.CustomerCounts));
+
+        const revenueLabels = @Html.Raw(Json.Serialize(ViewBag.RevenueLabels));
+        const revenueValues = @Html.Raw(Json.Serialize(ViewBag.RevenueValues));
+
+        // 1. Biểu đồ Khách hàng (Line Chart)
+        new Chart(document.getElementById('customerChart'), {
+            type: 'line',
+            data: {
+                labels: customerLabels,
+                datasets: [{
+                    label: 'Lượng khách mới',
+                    data: customerCounts,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            }
+        });
+
+        // 2. Biểu đồ Doanh thu (Bar Chart)
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: {
+                labels: revenueLabels,
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: revenueValues,
+                    backgroundColor: '#198754',
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+                const sourceLabels = @Html.Raw(Json.Serialize(ViewBag.SourceLabels));
+            const sourceCounts = @Html.Raw(Json.Serialize(ViewBag.SourceCounts));
+
+            // Vẽ biểu đồ tròn (Doughnut Chart)
+            new Chart(document.getElementById('sourceChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: sourceLabels,
+                    datasets: [{
+                        data: sourceCounts,
+                        backgroundColor: [
+                            '#0d6efd', // Facebook - Xanh dương
+                            '#dc3545', // ADS - Đỏ
+                            '#212529', // TikTok - Đen
+                            '#ff0000', // YouTube - Đỏ tươi
+                            '#6c757d', // Khác - Xám
+                            '#ffc107'  // Referral - Vàng
+                        ],
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            position: 'bottom' // Đưa chú thích xuống dưới cho đẹp
+                        }
+                    }
+                }
+            });
+    </script>
+}

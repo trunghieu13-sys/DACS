@@ -1,0 +1,122 @@
+﻿@model CRM.Models.Opportunity
+
+@{
+    ViewData["Title"] = "Thêm Khách Vào Phễu";
+}
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<IdentityUser> _userManager
+
+<div class="container p-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+                <div class="card-header bg-white border-bottom-0 pt-4 ps-4">
+                    <h4 class="fw-bold text-dark mb-0">Thêm Cơ Hội / Phễu Chăm Sóc</h4>
+                    <p class="text-muted small">Nhập thông tin để đưa khách hàng vào kịch bản chăm sóc</p>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Create">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="row">
+                            <!-- Tên cơ hội -->
+                            <div class="col-md-12 mb-3">
+                                <label asp-for="Title" class="form-label fw-bold small text-uppercase">Tên chiến dịch / Cơ hội</label>
+                                <input asp-for="Title" class="form-control shadow-none" placeholder="Ví dụ: Tư vấn hợp đồng phần mềm" />
+                                <span asp-validation-for="Title" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Chọn Khách hàng -->
+                            <div class="form-group mb-3">
+                                <label class="fw-bold">CHỌN KHÁCH HÀNG</label>
+                                <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
+                                    <option value="">-- Chọn khách hàng --</option>
+                                </select>
+                                <span asp-validation-for="CustomerId" class="text-danger"></span>
+                            </div>
+
+                            <!-- Trạng thái / Bước phễu -->
+                            <div class="form-group mb-3">
+                                <label class="fw-bold">Giai đoạn Phễu</label>
+                                <select asp-for="StageId" class="form-select" asp-items="ViewBag.StageId">
+                                    <option value="">-- Chọn giai đoạn --</option>
+                                </select>
+                                <span asp-validation-for="StageId" class="text-danger"></span>
+                            </div>
+
+                            <!-- Giá trị dự kiến -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Value" class="form-label fw-bold small text-uppercase">Giá trị dự kiến (VNĐ)</label>
+                                <div class="input-group">
+                                    <input asp-for="Value" class="form-control shadow-none" type="number" step="0.01" />
+                                    <span class="input-group-text bg-light">đ</span>
+                                </div>
+                                <span asp-validation-for="Value" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Ngày dự kiến chốt -->
+                            <div class="col-md-6 mb-4">
+                                <label asp-for="ExpectedCloseDate" class="form-label fw-bold small text-uppercase">Ngày dự kiến chốt</label>
+                                <input asp-for="ExpectedCloseDate" class="form-control shadow-none" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="ExpectedCloseDate" class="text-danger small"></span>
+                            </div>
+
+                          
+                            <div class="form-group mb-3">
+                                <label class="control-label fw-bold">Nhân viên phụ trách</label>
+
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <select asp-for="StaffId" class="form-select shadow-none" asp-items="ViewBag.StaffList">
+                                        <option value="">-- Chọn nhân viên phụ trách --</option>
+                                    </select>
+                                }
+                                else
+                                {
+                                    <input type="hidden" asp-for="StaffId" value="@_userManager.GetUserId(User)" />
+                                    <p class="text-muted small italic">Hệ thống sẽ tự động gán bạn làm người phụ trách khách hàng này.</p>
+                                }
+                                <span asp-validation-for="StaffId" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <hr class="text-light" />
+
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a asp-action="Index" class="text-decoration-none text-muted small">
+                                <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+                            </a>
+                            <button type="submit" class="btn btn-primary px-5 py-2 shadow-sm">
+                                <i class="bi bi-check-lg me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control, .form-select {
+        border: 1px solid #e9ecef;
+        padding: 0.6rem 0.8rem;
+        background-color: #fcfcfc;
+    }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #fff;
+            border-color: #0d6efd;
+        }
+
+    .card {
+        border-radius: 15px;
+    }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

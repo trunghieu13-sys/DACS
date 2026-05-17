@@ -1,0 +1,141 @@
+﻿@model CRM.Models.Opportunity
+
+@{
+    ViewData["Title"] = "Cập nhật Cơ hội";
+}
+
+<div class="container-fluid p-4">
+    <!-- Breadcrumb & Tiêu đề -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item small"><a asp-action="Index" class="text-decoration-none text-muted">Pipeline</a></li>
+                    <li class="breadcrumb-item small active fw-bold" aria-current="page">Cập nhật Cơ hội</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold m-0 text-dark">Chỉnh sửa thông tin</h3>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary shadow-sm px-4">
+                <i class="bi bi-arrow-left me-2"></i>Hủy & Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Form Container -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-pencil-square me-2"></i>Biểu mẫu cập nhật
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Edit">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <input type="hidden" asp-for="Id" />
+
+                        <!-- HÀNG 1: Tên cơ hội & Giá trị -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-8">
+                                <label asp-for="Title" class="form-label fw-bold text-dark">Tên cơ hội / Tiêu đề <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <span class="input-group-text bg-light"><i class="bi bi-briefcase text-muted"></i></span>
+                                    <input asp-for="Title" class="form-control" placeholder="VD: Hợp đồng thiết kế web..." />
+                                </div>
+                                <span asp-validation-for="Title" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="Value" class="form-label fw-bold text-dark">Giá trị (VNĐ)</label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <input asp-for="Value" type="number" class="form-control text-end fw-bold text-primary" placeholder="0" />
+                                    <span class="input-group-text bg-light fw-bold">đ</span>
+                                </div>
+                                <span asp-validation-for="Value" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- HÀNG 2: Khách hàng & Giai đoạn -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="CustomerId" class="form-label fw-bold text-dark">Khách hàng liên quan</label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person-badge text-muted"></i></span>
+                                    <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
+                                        <option value="">-- Chọn khách hàng --</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="StageId" class="form-label fw-bold text-dark">Giai đoạn Phễu</label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <span class="input-group-text bg-light"><i class="bi bi-funnel text-muted"></i></span>
+                                    <select asp-for="StageId" class="form-select" asp-items="ViewBag.StageId"></select>
+                                </div>
+                                <span asp-validation-for="StageId" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- HÀNG 3: Ngày chốt & Nhân viên phụ trách -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="ExpectedCloseDate" class="form-label fw-bold text-dark">Ngày chốt dự kiến</label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <span class="input-group-text bg-light"><i class="bi bi-calendar-event text-muted"></i></span>
+                                    <input asp-for="ExpectedCloseDate" type="date" class="form-control" />
+                                </div>
+                                <span asp-validation-for="ExpectedCloseDate" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="StaffId" class="form-label fw-bold text-dark">Nhân viên phụ trách</label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <span class="input-group-text bg-light"><i class="bi bi-person-workspace text-muted"></i></span>
+                                    <select asp-for="StaffId" class="form-select" asp-items="ViewBag.StaffList">
+                                        <option value="">-- Chọn nhân viên --</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="StaffId" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <hr class="text-muted opacity-25 my-4">
+
+                        <!-- NÚT LƯU -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Index" class="btn btn-light px-4 py-2 border shadow-sm">Hủy bỏ</a>
+                            <button type="submit" class="btn btn-primary px-5 py-2 shadow-sm fw-bold">
+                                <i class="bi bi-floppy me-2"></i>Lưu thay đổi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột TIP HƯỚNG DẪN BÊN PHẢI -->
+        <div class="col-lg-4 d-none d-lg-block">
+            <div class="card bg-primary bg-opacity-10 border-0 rounded-4 shadow-sm p-4 h-100">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-lightbulb me-2"></i>Mẹo nhỏ</h5>
+                <ul class="text-muted small lh-lg mb-0 ps-3">
+                    <li><strong>Tên cơ hội:</strong> Nên đặt ngắn gọn và rõ ràng. (VD: "Thiết kế nội thất căn hộ 3 phòng ngủ")</li>
+                    <li><strong>Khách hàng:</strong> Chọn đúng người để theo dõi dễ dàng trong thẻ Chi tiết.</li>
+                    <li><strong>Giai đoạn:</strong> Bạn có thể đổi giai đoạn nhanh chóng bằng cách ra ngoài kéo thả Kanban mà không cần vào đây.</li>
+                    <li><strong>Phụ trách:</strong> Phân bổ đúng nhân viên giúp tối ưu hiệu quả chăm sóc khách hàng.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

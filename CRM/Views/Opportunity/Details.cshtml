@@ -1,0 +1,384 @@
+﻿@model CRM.Models.Opportunity
+
+@{
+    ViewData["Title"] = "Chi tiết Cơ hội";
+}
+
+<div class="container-fluid p-4">
+    <!-- Breadcrumb & Tiêu đề -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item small"><a asp-action="Index" class="text-decoration-none text-muted">Pipeline</a></li>
+                    <li class="breadcrumb-item small active fw-bold" aria-current="page">Chi tiết Cơ hội</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold m-0 text-dark">@Model.Title</h3>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning shadow-sm px-4">
+                <i class="bi bi-pencil-square me-2"></i>Sửa cơ hội
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary shadow-sm px-4">
+                <i class="bi bi-arrow-left me-2"></i>Quay lại Phễu
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cột TRÁI: Thông tin Cơ hội -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-info-circle me-2"></i>Thông tin chung
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted small fw-semibold text-uppercase">Tên cơ hội</div>
+                        <div class="col-sm-8 fw-bold fs-5 text-dark">@Model.Title</div>
+                    </div>
+
+                    <hr class="text-muted opacity-25">
+
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted small fw-semibold text-uppercase">Giá trị ước tính</div>
+                        <div class="col-sm-8">
+                            <span class="text-success fw-bold fs-4">@Model.Value.ToString("N0") <span class="fs-6">VNĐ</span></span>
+                        </div>
+                    </div>
+
+                    <hr class="text-muted opacity-25">
+
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted small fw-semibold text-uppercase">Vị trí trong phễu</div>
+                        <div class="col-sm-8">
+                            <span class="badge rounded-pill px-3 py-2 fs-6 shadow-sm"
+                                  style="background-color: @(Model.Stage?.Color ?? "#6c757d"); color: #fff;">
+                                <i class="bi bi-funnel-fill me-1"></i> @(Model.Stage?.Name ?? "Chưa phân loại")
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr class="text-muted opacity-25">
+
+                    <div class="row align-items-center mb-4">
+                        <div class="col-sm-4 text-muted small fw-semibold text-uppercase">Ngày chốt dự kiến</div>
+                        <div class="col-sm-8 text-dark">
+                            <div class="d-inline-flex align-items-center bg-light rounded px-3 py-2 border">
+                                <i class="bi bi-calendar-event text-primary me-2 fs-5"></i>
+                                <span class="fw-medium">@Model.ExpectedCloseDate.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="text-muted opacity-25">
+
+                    <div class="row align-items-center">
+                        <div class="col-sm-4 text-muted small fw-semibold text-uppercase">Nhân viên phụ trách</div>
+                        <div class="col-sm-8 text-dark">
+                            <div class="d-inline-flex align-items-center">
+                                @if (Model.Staff != null)
+                                {
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border: 1px solid #dee2e6;">
+                                        <i class="bi bi-person-badge text-primary"></i>
+                                    </div>
+                                    <span class="fw-medium">@Model.Staff.Email</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small italic">Chưa phân công</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHẦN MỚI: KANBAN HOẠT ĐỘNG (BƯỚC 3) -->
+            <div class="row mb-3 mt-5">
+                <div class="col-12">
+                    <h4 class="fw-bold text-dark"><i class="bi bi-ui-checks-grid me-2 text-primary"></i>Danh sách hoạt động</h4>
+                    <p class="text-muted small">Quản lý các công việc cần thực hiện cho cơ hội này</p>
+                </div>
+            </div>
+
+            <div class="kanban-board d-flex gap-3 pb-4" style="overflow-x: auto; min-height: 300px;">
+                @foreach (var cat in (List<CRM.Models.ActivityCategory>)ViewBag.ActivityCategories)
+                {
+                    <div class="kanban-column p-2 rounded-3 border bg-light shadow-none" style="min-width: 260px; width: 260px; background-color: #f8f9fa !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 border-bottom border-2" style="border-color: @cat.Color !important;">
+                            <span class="fw-bold small">@cat.Name.ToUpper()</span>
+                            <span class="badge bg-secondary rounded-pill activity-count">
+                                @Model.Activities.Count(x => x.CategoryId == cat.Id)
+                            </span>
+                        </div>
+
+                        <div class="activity-cards d-flex flex-column gap-2" style="min-height: 100px;" data-cat-id="@cat.Id">
+                            @foreach (var act in Model.Activities.Where(x => x.CategoryId == cat.Id))
+                            {
+                                @* CẬP NHẬT DÒNG DƯỚI ĐÂY: Thêm onclick và style cursor *@
+                                <div class="card shadow-sm border-0 cursor-grab mb-2 activity-item-card"
+                                     data-id="@act.Id"
+                                     onclick="viewActivityDetail(@act.Id)"
+                                     style="cursor: pointer;">
+
+                                    <div class="card-body p-2">
+                                        <!-- Nội dung bên trong thẻ giữ nguyên -->
+                                        <div class="small fw-bold text-dark mb-1">@act.Content</div>
+                                        <div class="d-flex justify-content-between align-items-center" style="font-size: 0.7rem;">
+                                            <span class="text-muted">
+                                                <i class="bi bi-clock me-1"></i>@act.Deadline?.ToString("dd/MM HH:mm")
+                                            </span>
+                                            <i class="bi bi-grip-vertical text-muted"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <button type="button" class="btn btn-sm btn-link text-decoration-none mt-2 w-100 text-start text-primary p-1 shadow-none" onclick="quickAddActivity(@cat.Id)">
+                            <i class="bi bi-plus-circle me-1"></i>Thêm công việc
+                        </button>
+                    </div>
+
+                }
+            </div>
+        </div>
+
+        <!-- Cột PHẢI: Thông tin Khách hàng liên quan -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="card-title mb-0 fw-bold text-success">
+                        <i class="bi bi-person-badge me-2"></i>Khách hàng
+                    </h5>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <div class="mb-3">
+                        <div class="bg-light border rounded-circle d-inline-flex align-items-center justify-content-center shadow-sm"
+                             style="width: 90px; height: 90px;">
+                            <i class="bi bi-person text-secondary" style="font-size: 3rem;"></i>
+                        </div>
+                    </div>
+
+                    <h4 class="fw-bold mb-1 text-dark">@(Model.Customer?.Name ?? "Khách vãng lai")</h4>
+
+                    @if (Model.Customer != null)
+                    {
+                        <div class="text-muted small mb-4 mt-2">
+                            <div class="mb-2"><i class="bi bi-envelope me-2"></i>@Model.Customer.Email</div>
+                            <div><i class="bi bi-telephone me-2"></i>@Model.Customer.Phone</div>
+                        </div>
+                        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId"
+                           class="btn btn-outline-success rounded-pill px-4 shadow-sm w-100">
+                            <i class="bi bi-box-arrow-up-right me-2"></i>Xem hồ sơ chi tiết
+                        </a>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mt-2">Cơ hội này chưa được gắn với khách hàng cụ thể nào trong hệ thống.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Thẻ Gợi ý hành động (Call to action) -->
+            <div class="card shadow-sm border-0 rounded-4 bg-primary text-white">
+                <div class="card-body p-4 text-center">
+                    <i class="bi bi-lightning-charge fs-1 text-warning mb-2"></i>
+                    <h6 class="fw-bold">Thúc đẩy giao dịch</h6>
+                    <p class="small opacity-75 mb-3">Hãy liên hệ với khách hàng trước ngày @Model.ExpectedCloseDate.ToString("dd/MM") để tăng tỷ lệ chốt Deal!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .card:hover {
+            box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.08) !important;
+        }
+
+    .cursor-grab {
+        cursor: grab;
+    }
+
+        .cursor-grab:active {
+            cursor: grabbing;
+        }
+
+    .kanban-column {
+        transition: all 0.3s ease;
+    }
+</style>
+<!-- Modal Thêm Công Việc Mới -->
+<div class="modal fade" id="addActivityModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark">Thêm hoạt động mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalCatId" />
+
+                <!-- Ô nhập tiêu đề giống ảnh 1 -->
+                <div class="mb-3">
+                    <input type="text" id="modalContent" class="form-control form-control-lg border-0 bg-light rounded-3"
+                           placeholder="Liên hệ với khách hàng..." style="font-size: 1.1rem; font-weight: 500;">
+                </div>
+
+                <!-- Ô nhập mô tả phụ -->
+                <div class="mb-4">
+                    <textarea id="modalDescription" class="form-control border-0 bg-light rounded-3" rows="2"
+                              placeholder="Điền mô tả công việc cụ thể tại đây..."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <!-- Ô chọn ngày tháng năm & giờ -->
+                    <div class="d-flex align-items-center bg-light px-3 py-2 rounded-pill border" style="cursor: pointer;">
+                        <i class="bi bi-calendar3 text-primary me-2"></i>
+                        <input type="datetime-local" id="modalDeadline" class="form-control form-control-sm border-0 bg-transparent"
+                               value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" style="width: auto;">
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="submitNewActivity()">Lưu công việc</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal Xem Chi Tiết Hoạt Động Con -->
+<div class="modal fade" id="activityDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white border-0 py-3 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="bi bi-info-circle me-2"></i>Chi tiết công việc</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="text-muted small fw-bold text-uppercase">Nội dung công việc</label>
+                    <p id="detailContent" class="fs-5 fw-bold text-dark mb-0"></p>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="text-muted small fw-bold text-uppercase">Hạn hoàn thành</label>
+                        <p id="detailDeadline" class="text-dark fw-medium"></p>
+                    </div>
+                    <div class="col-6">
+                        <label class="text-muted small fw-bold text-uppercase">Phân loại</label>
+                        <div>
+                            <span id="detailCategory" class="badge rounded-pill px-3 py-2"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3 p-3 bg-light rounded-3">
+                    <label class="text-muted small fw-bold text-uppercase">Cơ hội liên quan</label>
+                    <p class="text-primary fw-bold mb-0">@Model.Title</p>
+                    <p class="small text-muted mb-0">Khách hàng: @(Model.Customer?.Name ?? "Khách lẻ")</p>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3">
+                <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-outline-danger px-4 rounded-pill" id="btnDeleteActivity">
+                    <i class="bi bi-trash me-1"></i> Xóa việc
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script>
+        // Đảm bảo tất cả các hàm được định nghĩa rõ ràng bên trong khối script này
+
+        // 1. Hàm mở Modal thêm mới
+        function quickAddActivity(catId) {
+            console.log("Mở modal cho category:", catId);
+            $('#modalCatId').val(catId);
+            $('#modalContent').val('');
+            $('#modalDescription').val('');
+            $('#addActivityModal').modal('show');
+        }
+
+        // 2. Hàm lưu công việc mới
+        function submitNewActivity() {
+            var catId = $('#modalCatId').val();
+            var content = $('#modalContent').val();
+            var deadline = $('#modalDeadline').val();
+
+            if (!content) {
+                alert("Vui lòng nhập nội dung công việc!");
+                return;
+            }
+
+            $.post('/Opportunity/AddActivity', {
+                opportunityId: '@Model.Id',
+                content: content,
+                categoryId: catId,
+                deadline: deadline
+            }, function(res) {
+                if(res.success) {
+                    location.reload();
+                } else {
+                    alert("Có lỗi xảy ra khi lưu!");
+                }
+            });
+        }
+
+        // 3. Hàm XEM CHI TIẾT hoạt động
+        function viewActivityDetail(id) {
+            $.get('/Activity/GetActivityDetail/' + id, function(res) {
+                if(res.success) {
+                    $('#detailContent').text(res.data.content);
+                    $('#detailDeadline').text(res.data.deadlineFormatted);
+                    $('#detailCategory').text(res.data.categoryName)
+                        .css('background-color', res.data.categoryColor)
+                        .css('color', '#fff');
+
+                    $('#btnDeleteActivity').off('click').on('click', function() {
+                        if(confirm("Bạn có chắc muốn xóa hoạt động này?")) {
+                            $.post('/Activity/DeleteActivity/' + id, function(delRes) {
+                                if(delRes.success) location.reload();
+                            });
+                        }
+                    });
+
+                    $('#activityDetailModal').modal('show');
+                }
+            });
+        }
+
+        $(document).ready(function () {
+            // 4. Khởi tạo kéo thả Kanban
+            document.querySelectorAll('.activity-cards').forEach(column => {
+                new Sortable(column, {
+                    group: 'activities',
+                    animation: 150,
+                    ghostClass: 'bg-warning-light',
+                    onEnd: function (evt) {
+                        if (evt.from !== evt.to) {
+                            var activityId = evt.item.getAttribute('data-id');
+                            var newCatId = evt.to.getAttribute('data-cat-id');
+                            $.post('/Opportunity/UpdateActivityCategory', { id: activityId, categoryId: newCatId });
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

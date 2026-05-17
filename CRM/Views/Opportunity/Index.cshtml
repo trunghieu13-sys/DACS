@@ -1,0 +1,295 @@
+﻿@model IEnumerable<CRM.Models.Opportunity>
+@{
+    ViewData["Title"] = "Cơ Hội ";
+    var stages = ViewBag.Stages as List<CRM.Models.OpportunityStage> ?? new List<CRM.Models.OpportunityStage>();
+}
+
+<!-- THÊM THƯ VIỆN KÉO THẢ -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+<div class="container-fluid p-4">
+    <!-- Header tích hợp Tìm kiếm -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-4">
+            <div>
+                <h4 class="fw-bold text-dark mb-1">Cơ hội </h4>
+                <p class="text-muted small mb-0">Kéo thả để cập nhật giai đoạn</p>
+            </div>
+
+            <!-- Form tìm kiếm nhanh -->
+            <div class="input-group shadow-sm" style="width: 350px;">
+                <span class="input-group-text bg-white border-end-0">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" id="kanbanSearch" class="form-control border-start-0 ps-0"
+                       placeholder="Tìm khách hàng hoặc tiêu đề..." />
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            @if (User.IsInRole("Admin"))
+            {
+            <button class="btn btn-outline-primary shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#pipelineConfigModal">
+                <i class="bi bi-gear-wide-connected me-2"></i>Cấu hình Phễu
+            </button>
+            }
+            <a asp-action="Create" class="btn btn-primary shadow-sm px-4">
+                <i class="bi bi-plus-lg me-2"></i>Thêm Khách
+            </a>
+        </div>
+    </div>
+
+    <!-- Kanban Board -->
+    <div class="kanban-board d-flex gap-3 pb-4" style="overflow-x: auto; min-height: 80vh;">
+        @foreach (var stage in stages.OrderBy(s => s.SortOrder))
+        {
+            <div class="kanban-column p-2 rounded-3 shadow-sm border" style="min-width: 320px; width: 320px; background-color: #f4f5f7;">
+                <!-- Header cột -->
+                <div class="d-flex justify-content-between align-items-center mb-3 p-2 border-bottom bord   er-4" style="border-bottom-color: @stage.Color !important;">
+                    <span class="fw-bold small text-dark text-truncate" style="max-width: 200px;">@stage.Name.ToUpper()</span>
+                    <span class="badge bg-secondary rounded-pill column-count">
+                        @Model.Count(x => x.StageId == stage.Id)
+                    </span>
+                </div>
+
+                <!-- Danh sách thẻ -->
+                <div class="kanban-cards d-flex flex-column gap-3" style="min-height: 400px;" data-stage-id="@stage.Id">
+                    @foreach (var item in Model.Where(x => x.StageId == stage.Id))
+                    {
+                        <div class="card kanban-card shadow-sm border-0 cursor-grab" style="border-left: 5px solid @stage.Color !important;" data-id="@item.Id">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="fw-bold text-dark text-decoration-none card-customer-name hover-primary" style="font-size: 0.95rem;">
+                                        @(item.Customer?.Name ?? "Khách lẻ")
+                                    </a>
+                                    <div class="dropdown">
+                                        <i class="bi bi-three-dots-vertical cursor-pointer text-muted" data-bs-toggle="dropdown"></i>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                            <li><a class="dropdown-item py-2 small" asp-action="Edit" asp-route-id="@item.Id"><i class="bi bi-pencil me-2 text-warning"></i> Sửa</a></li>
+                                            <li><a class="dropdown-item py-2 small" asp-action="Details" asp-route-id="@item.Id"><i class="bi bi-eye me-2 text-info"></i> Chi tiết</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item py-2 small text-danger" asp-action="Delete" asp-route-id="@item.Id"><i class="bi bi-trash me-2"></i> Xóa</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="text-muted mb-3 card-opportunity-title" style="font-size: 0.8rem;">
+                                    <i class="bi bi-briefcase me-1"></i> @item.Title
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-primary" style="font-size: 0.9rem;">@item.Value.ToString("N0") đ</span>
+                                    <span class="text-muted" style="font-size: 0.75rem;">
+                                        <i class="bi bi-calendar-check me-1"></i> @item.ExpectedCloseDate.ToString("dd/MM")
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Cấu hình Phễu -->
+<div class="modal fade" id="pipelineConfigModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg border-0">
+        <div class="modal-content shadow">
+            <div class="modal-header border-0 bg-light">
+                <h5 class="modal-title fw-bold">Thiết lập giai đoạn Phễu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="stageList" style="max-height: 400px; overflow-y: auto;">
+                    @foreach (var s in stages.OrderBy(x => x.SortOrder))
+                    {
+                        <div class="row g-2 mb-2 align-items-center stage-item" data-id="@s.Id">
+                            <div class="col-1 text-center"><i class="bi bi-grip-vertical text-muted"></i></div>
+                            <div class="col-6">
+                                <input type="text" class="form-control form-control-sm stage-name" value="@s.Name">
+                            </div>
+                            <div class="col-3">
+                                <input type="color" class="form-control form-control-color w-100 border-0 shadow-none" value="@s.Color">
+                            </div>
+                            <div class="col-2 text-end">
+                                <button type="button" class="btn btn-sm btn-outline-danger border-0 remove-stage">
+                                    <i class="bi bi-x-circle text-danger"></i>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <button type="button" class="btn btn-sm btn-link text-decoration-none mt-2 p-0 shadow-none">
+                    <i class="bi bi-plus-circle me-1"></i>Thêm bước mới
+                </button>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary px-4 shadow-sm" onclick="savePipelineConfig()">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .kanban-board::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .kanban-board::-webkit-scrollbar-thumb {
+        background: #cbd5e0;
+        border-radius: 10px;
+    }
+
+    .kanban-card {
+        transition: all 0.25s cubic-bezier(.25,.8,.25,1);
+        border-radius: 10px;
+        user-select: none;
+    }
+
+        .kanban-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.12) !important;
+        }
+
+    .cursor-grab {
+        cursor: grab;
+    }
+
+        .cursor-grab:active {
+            cursor: grabbing;
+        }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .form-control-color {
+        height: 35px;
+        padding: 2px;
+        border-radius: 4px;
+    }
+
+    .sortable-ghost {
+        opacity: 0.2;
+        background-color: #cbd5e0 !important;
+        border: 2px dashed #718096 !important;
+    }
+
+    .sortable-chosen {
+        box-shadow: 0 15px 30px rgba(0,0,0,0.2) !important;
+    }
+
+    .hover-primary {
+        transition: color 0.2s;
+    }
+
+        .hover-primary:hover {
+            color: #0d6efd !important; /* Đổi sang màu xanh của Bootstrap khi trỏ chuột */
+        }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // 1. TÌM KIẾM NHANH (LIVE SEARCH)
+            $("#kanbanSearch").on("keyup", function() {
+                var value = $(this).val().toLowerCase();
+                $(".kanban-card").each(function() {
+                    var customerName = $(this).find(".card-customer-name").text().toLowerCase();
+                    var oppTitle = $(this).find(".card-opportunity-title").text().toLowerCase();
+
+                    if (customerName.indexOf(value) > -1 || oppTitle.indexOf(value) > -1) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+                updateAllCounts(); // Cập nhật lại badge số lượng sau khi lọc
+            });
+
+            // 2. KHỞI TẠO KÉO THẢ KANBAN
+            document.querySelectorAll('.kanban-cards').forEach(column => {
+                new Sortable(column, {
+                    group: 'kanban',
+                    animation: 200,
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    dragClass: 'sortable-drag',
+                    onEnd: function (evt) {
+                        if (evt.from !== evt.to || evt.oldIndex !== evt.newIndex) {
+                            updateAllCounts();
+                            var opportunityId = evt.item.getAttribute('data-id');
+                            var newStageId = evt.to.getAttribute('data-stage-id');
+                            if (opportunityId && newStageId && evt.from !== evt.to) {
+                                updateOpportunityStage(opportunityId, newStageId);
+                            }
+                        }
+                    }
+                });
+            });
+
+            // Xử lý nút "Thêm bước mới"
+            $(".btn-link").click(function (e) {
+                e.preventDefault();
+                var newRow = `
+                    <div class="row g-2 mb-2 align-items-center stage-item" data-id="0">
+                        <div class="col-1 text-center"><i class="bi bi-grip-vertical text-muted"></i></div>
+                        <div class="col-6"><input type="text" class="form-control form-control-sm stage-name" placeholder="Tên giai đoạn mới"></div>
+                        <div class="col-3"><input type="color" class="form-control form-control-color w-100 border-0 shadow-none" value="#cccccc"></div>
+                        <div class="col-2 text-end"><button type="button" class="btn btn-sm btn-outline-danger border-0 remove-stage"><i class="bi bi-x-circle text-danger"></i></button></div>
+                    </div>`;
+                $("#stageList").append(newRow);
+                var objDiv = document.getElementById("stageList");
+                objDiv.scrollTop = objDiv.scrollHeight;
+            });
+
+            // Xóa giai đoạn
+            $(document).on("click", ".remove-stage", function () {
+                var row = $(this).closest(".stage-item");
+                if (confirm("Xóa giai đoạn này?")) {
+                    row.remove();
+                }
+            });
+        });
+
+        function updateAllCounts() {
+            $('.kanban-column').each(function() {
+                var count = $(this).find('.kanban-card:visible').length; // Chỉ đếm những thẻ đang hiện
+                $(this).find('.column-count').text(count);
+            });
+        }
+
+        function updateOpportunityStage(id, stageId) {
+            $.post('/Opportunity/UpdateStage', { id: id, stageId: stageId })
+                .done(function (res) {
+                    if (!res.success) { alert(res.message); location.reload(); }
+                });
+        }
+
+        function savePipelineConfig() {
+            var stages = [];
+            $(".stage-item").each(function (index) {
+                var idVal = $(this).attr("data-id");
+                stages.push({
+                    Id: idVal ? parseInt(idVal) : 0,
+                    Name: $(this).find(".stage-name").val(),
+                    Color: $(this).find("input[type='color']").val(),
+                    SortOrder: index + 1
+                });
+            });
+
+            $.ajax({
+                url: '/Opportunity/UpdatePipeline',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(stages),
+                success: function (res) {
+                    if (res.success) location.reload();
+                    else alert(res.message);
+                }
+            });
+        }
+    </script>
+}
